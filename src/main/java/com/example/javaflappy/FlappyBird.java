@@ -29,9 +29,8 @@ public class FlappyBird extends Application {
     private int APP_HEIGHT = 700;
     private int APP_WIDTH = 400;
     private int TOTAL_SCORE = 0;
-    private long spaceClickA;
     private double motionTime, elapsedTime;
-    private boolean CLICKED, GAME_START, HIT_PIPE, GAME_OVER;
+    private boolean GAME_START, HIT_PIPE, GAME_OVER;
     private LongValue startNanoTime;
     private Sprite firstFloor, secondFloor, birdSprite;
     private Bird bird;
@@ -39,9 +38,13 @@ public class FlappyBird extends Application {
     private GraphicsContext gc, birdGC;
     private AnimationTimer timer;
     private ArrayList<Pipe> pipes;
-    private Sound coin, hit, wing, swoosh, die;
+    private Sound coin, hit, wing, swoosh, die, heli;
     private ImageView gameOver, startGame;
     private Group root;
+
+    // Physics constants
+    private static final double GRAVITY = 800;
+    private static final double JUMP_VELOCITY = -350;
 
     @Override
     public void start(Stage primaryStage) throws Exception {
@@ -71,15 +74,14 @@ public class FlappyBird extends Application {
 
     private void setOnUserInput() {
         if (!HIT_PIPE) {
-            CLICKED = true;
             if (!GAME_START) {
                 root.getChildren().remove(startGame);
                 swoosh.playClip();
                 GAME_START = true;
+                birdSprite.setVelocity(0, JUMP_VELOCITY);
             } else {
                 wing.playClip();
-                spaceClickA = System.currentTimeMillis();
-                birdSprite.setVelocity(0, -250);
+                birdSprite.setVelocity(0, JUMP_VELOCITY);
             }
         }
         if (GAME_OVER) {
@@ -143,6 +145,7 @@ public class FlappyBird extends Application {
         wing = new Sound("sounds/wing.mp3");
         swoosh = new Sound("sounds/swoosh.mp3");
         die = new Sound("sounds/die.mp3");
+        heli = new Sound("sounds/heli.mp3");
     }
 
     private void setBird() {
@@ -167,6 +170,9 @@ public class FlappyBird extends Application {
 
     private void startGame() {
         startNanoTime = new LongValue(System.nanoTime());
+        
+        // Play helicopter sound at game start
+        heli.playClip();
 
         timer = new AnimationTimer() {
             public void handle(long now) {
@@ -176,9 +182,15 @@ public class FlappyBird extends Application {
                 gc.clearRect(0, 0, APP_WIDTH, APP_HEIGHT);
                 birdGC.clearRect(0, 0, APP_WIDTH, APP_HEIGHT);
                 moveFloor();
-                checkTimeBetweenSpaceHits();
 
                 if (GAME_START) {
+                    // Apply gravity
+                    if (!HIT_PIPE) {
+                        birdSprite.addVelocity(0, GRAVITY * elapsedTime);
+                        birdSprite.update(elapsedTime);
+                        birdSprite.render(birdGC);
+                    }
+
                     renderPipes();
                     checkPipeScroll();
                     updateTotalScore();
@@ -227,23 +239,11 @@ public class FlappyBird extends Application {
         updateScoreLabel(0);
         TOTAL_SCORE = 0;
         HIT_PIPE = false;
-        CLICKED = false;
         GAME_OVER = false;
         GAME_START = false;
     }
 
-    private void checkTimeBetweenSpaceHits() {
-        long difference = (System.currentTimeMillis() - spaceClickA) / 300;
 
-        if (difference >= .001 && CLICKED) {
-            CLICKED = false;
-            birdSprite.addVelocity(0, 800);
-            birdSprite.render(birdGC);
-            birdSprite.update(elapsedTime);
-        } else {
-            animateBird();
-        }
-    }
 
     private void updateTotalScore() {
         if (!HIT_PIPE) {
@@ -278,15 +278,6 @@ public class FlappyBird extends Application {
     private void animateBird() {
         birdSprite.render(birdGC);
         birdSprite.update(elapsedTime);
-
-        motionTime += 0.18;
-        if (motionTime > 0.5 && CLICKED) {
-            Sprite temp = birdSprite;
-            birdSprite = bird.animate();
-            birdSprite.setPositionXY(temp.getPositionX(), temp.getPositionY());
-            birdSprite.setVelocity(temp.getVelocityX(), temp.getVelocityY());
-            motionTime = 0;
-        }
     }
 
     private boolean birdHitPipe() {
@@ -341,10 +332,17 @@ public class FlappyBird extends Application {
     }
 
     private void setPipes() {
-        int height = getRandomPipeHeight();
+        // Dynamic gap calculation
+        int startGap = 200; // Initial wide gap
+        int minGap = 100;   // Minimum gap
+        int gapDecay = 5;   // How much the gap decreases per score
+        
+        int currentGap = Math.max(minGap, startGap - (TOTAL_SCORE * gapDecay));
+        
+        int height = getRandomPipeHeight(currentGap); // This will be the top pipe height
 
-        Pipe pipe = new Pipe(true, height);
-        Pipe downPipe = new Pipe(false, 425 - height);
+        Pipe pipe = new Pipe(true, APP_HEIGHT - 100 - height - currentGap); // Bottom pipe height
+        Pipe downPipe = new Pipe(false, height); // Top pipe height
 
         pipe.getPipe().setVelocity(-.4, 0);
         downPipe.getPipe().setVelocity(-.4, 0);
@@ -355,8 +353,10 @@ public class FlappyBird extends Application {
         pipes.addAll(Arrays.asList(pipe, downPipe));
     }
 
-    private int getRandomPipeHeight() {
-        return (int) (Math.random() * (410 - 25)) + 25;
+    private int getRandomPipeHeight(int gap) {
+        int maxPipeHeight = APP_HEIGHT - 100 - gap - 50; // 50 is min height for bottom pipe
+        int minPipeHeight = 50;
+        return (int) (Math.random() * (maxPipeHeight - minPipeHeight)) + minPipeHeight;
     }
 
     private void renderPipes() {

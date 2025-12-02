@@ -22,29 +22,25 @@ public class MainApp extends Application {
     private Parent createContent() {
         Pane root = new Pane();
 
-        ImageView title = new ImageView(new Image(getClass().getResource("images/title.png").toExternalForm()));
-        title.setFitWidth(178);
-        title.setFitHeight(50);
-        title.setLayoutX(200);
-        title.setLayoutY(50);
+        ImageView title = new ImageView(new Image(getClass().getResource("images/stage.jpg").toExternalForm()));
+        title.setFitWidth(800);
+        title.setFitHeight(400);
+        title.setLayoutX(0);
+        title.setLayoutY(0);
 
-        ImageView flappyBird = new ImageView(new Image(getClass().getResource("images/bird2.png").toExternalForm()));
-        flappyBird.setFitWidth(50);
-        flappyBird.setFitHeight(45);
-        flappyBird.setLayoutX(260);
-        flappyBird.setLayoutY(120);
 
-        Rectangle bg = new Rectangle(600, 300);
-        bg.setFill(Color.rgb(78,192,202));
 
-        Text inst = new Text("Use the Space Bar or\nMouse Click to Start");
-        inst.setFont(Font.font("Courier", FontWeight.EXTRA_BOLD, 25));
-        inst.setFill(Color.WHITE);
-        inst.setStroke(Color.BLACK);
-        inst.setLayoutX(140);
-        inst.setLayoutY(230);
+//        Rectangle bg = new Rectangle(600, 300);
+//        bg.setFill(Color.rgb(255,5,5 ));
 
-        root.getChildren().addAll(bg, title, flappyBird, inst);
+//        Text inst = new Text("Use the pace Bar or\nMouse Click to Start");
+//        inst.setFont(Font.font("Courier", FontWeight.EXTRA_BOLD, 25));
+//        inst.setFill(Color.WHITE);
+//        inst.setStroke(Color.BLACK);
+//        inst.setLayoutX(140);
+//        inst.setLayoutY(230);
+
+        root.getChildren().addAll(title);
         return root;
     }
 
