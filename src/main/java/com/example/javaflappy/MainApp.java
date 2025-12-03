@@ -28,18 +28,6 @@ public class MainApp extends Application {
         title.setLayoutX(0);
         title.setLayoutY(0);
 
-
-
-//        Rectangle bg = new Rectangle(600, 300);
-//        bg.setFill(Color.rgb(255,5,5 ));
-
-//        Text inst = new Text("Use the pace Bar or\nMouse Click to Start");
-//        inst.setFont(Font.font("Courier", FontWeight.EXTRA_BOLD, 25));
-//        inst.setFill(Color.WHITE);
-//        inst.setStroke(Color.BLACK);
-//        inst.setLayoutX(140);
-//        inst.setLayoutY(230);
-
         root.getChildren().addAll(title);
         return root;
     }
