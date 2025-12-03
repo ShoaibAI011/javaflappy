@@ -17,6 +17,11 @@ import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import javafx.scene.media.Media;
+import javafx.scene.media.MediaPlayer;
+import javafx.scene.media.MediaView;
+import java.io.File;
+import javafx.scene.layout.StackPane;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -196,16 +201,9 @@ public class FlappyBird extends Application {
                     updateTotalScore();
 
                     if (birdHitPipe()) {
-                        root.getChildren().add(gameOver);
-                        stopScroll();
-                        playHitSound();
-                        motionTime += 0.18;
-                        if (motionTime > 0.5) {
-                            birdSprite.addVelocity(-200, 400);
-                            birdSprite.render(gc);
-                            birdSprite.update(elapsedTime);
-                            motionTime = 0;
-                        }
+                        playHitSound();       // Optional: Play the hit sound immediately
+                        triggerCrashVideo();  // This handles stopping the game and playing the video
+                        return;               // Stop the rest of the loop immediately
                     }
 
                     if (birdHitFloor()) {
@@ -232,7 +230,9 @@ public class FlappyBird extends Application {
         setPipes();
         setBird();
         resetVariables();
-        startGame();
+        timer.start();
+        root.requestFocus();
+
     }
 
     private void resetVariables() {
@@ -372,6 +372,61 @@ public class FlappyBird extends Application {
 
         public LongValue(long i) {
             this.value = i;
+        }
+    }
+    public void triggerCrashVideo() {
+        // 1. Stop the game loop immediately
+        if (timer != null) {
+            timer.stop();
+        }
+
+        try {
+            Stage stage = (Stage) root.getScene().getWindow();
+            Scene scene = root.getScene();
+            Parent gameRoot = scene.getRoot(); // Save the actual game view
+
+            // 2. Create a temporary container JUST for the video
+            StackPane videoRoot = new StackPane();
+            videoRoot.setStyle("-fx-background-color: black;"); // Ensures no white borders
+
+            String videoPath = getClass().getResource("crash_video.mp4").toExternalForm();
+            Media media = new Media(videoPath);
+            MediaPlayer mediaPlayer = new MediaPlayer(media);
+            MediaView mediaView = new MediaView(mediaPlayer);
+
+            // 3. Force video to fill the screen strictly
+            mediaView.setPreserveRatio(false);
+            mediaView.fitWidthProperty().bind(stage.widthProperty());
+            mediaView.fitHeightProperty().bind(stage.heightProperty());
+
+            videoRoot.getChildren().add(mediaView);
+
+            // 4. SWAP THE ROOT: Remove game, show video
+            scene.setRoot(videoRoot);
+            stage.setFullScreen(true);
+
+            mediaPlayer.play();
+
+            // 5. When video ends, swap back to game
+            mediaPlayer.setOnEndOfMedia(() -> {
+                stage.setFullScreen(false);
+                scene.setRoot(gameRoot); // Put the game back
+
+                // NOW show Game Over stuff
+                if (!root.getChildren().contains(gameOver)) {
+                    root.getChildren().add(gameOver);
+                }
+                playHitSound();
+                GAME_OVER = true;
+            });
+
+        } catch (Exception e) {
+            System.out.println("Video Error: " + e.getMessage());
+            // Fallback
+            if (!root.getChildren().contains(gameOver)) {
+                root.getChildren().add(gameOver);
+            }
+            GAME_OVER = true;
         }
     }
 }
