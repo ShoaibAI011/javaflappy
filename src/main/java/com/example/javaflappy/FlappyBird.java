@@ -64,6 +64,8 @@ public class FlappyBird extends Application {
         scene.setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.SPACE) {
                 setOnUserInput();
+            } else if (e.getCode() == KeyCode.ESCAPE) {
+                System.exit(0);
             }
         });
 
@@ -196,16 +198,14 @@ public class FlappyBird extends Application {
                     updateTotalScore();
 
                     if (birdHitPipe()) {
-                        root.getChildren().add(gameOver);
+                        if (!root.getChildren().contains(gameOver)) {
+                            root.getChildren().add(gameOver);
+                        }
                         stopScroll();
                         playHitSound();
-                        motionTime += 0.18;
-                        if (motionTime > 0.5) {
-                            birdSprite.addVelocity(-200, 400);
-                            birdSprite.render(gc);
-                            birdSprite.update(elapsedTime);
-                            motionTime = 0;
-                        }
+                        timer.stop();
+                        GAME_OVER = true;
+                        die.playClip();
                     }
 
                     if (birdHitFloor()) {

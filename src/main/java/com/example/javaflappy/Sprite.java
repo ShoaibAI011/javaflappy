@@ -37,7 +37,7 @@ public class Sprite {
 
         // Check if the resource was found (good practice)
         if (resourceUrl == null) {
-            System.err.println("FATAL ERROR: Image resource not found: " + filepath);
+            System.err.println("FATAL ERROR: Image esource not found: " + filepath);
             return;
         }
 
